@@ -26,7 +26,7 @@ const verifyFBToken = async (req, res, next) => {
     try {
         const idToken = token.split(' ')[1]
         const decoded = await admin.auth().verifyIdToken(idToken)
-        console.log('decoded info', decoded);
+        // console.log('decoded info', decoded);
         req.decoded_email = decoded.email;
         next()
     }
@@ -67,6 +67,20 @@ async function run() {
 
         app.get('/users', verifyFBToken, async (req, res) => {
             const result = await userCollection.find().toArray()
+            res.send(result)
+        })
+
+        // edit status
+        app.patch('/update/users/status', verifyFBToken, async (req, res) => {
+            const { email, status } = req.query;
+            const query = { email: email }
+            const updateStatus = {
+                $set: {
+                    status: status
+
+                }
+            }
+            const result = await userCollection.updateOne(query, updateStatus)
             res.send(result)
         })
 
