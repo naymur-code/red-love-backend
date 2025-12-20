@@ -84,6 +84,15 @@ async function run() {
             res.send(result)
         })
 
+        // find user for email query
+        app.get("/users/role/:email", async (req, res) => {
+        const {email}=req.params;
+        const query={email:email}
+        const result=await userCollection.findOne(query)
+        res.send(result)
+      
+        });
+
 
 
         await client.db("admin").command({ ping: 1 });
