@@ -56,6 +56,7 @@ async function run() {
 
         const database = client.db('red-loveDB')
         const userCollection = database.collection('users')
+        const donationRequestCollection = database.collection('donation-request')
 
         app.post("/users", async (req, res) => {
             const userInfo = req.body;
@@ -86,12 +87,31 @@ async function run() {
 
         // find user for email query
         app.get("/users/role/:email", async (req, res) => {
-        const {email}=req.params;
-        const query={email:email}
-        const result=await userCollection.findOne(query)
-        res.send(result)
-      
+            const { email } = req.params;
+            const query = { email: email }
+            const result = await userCollection.findOne(query)
+            res.send(result)
+
         });
+
+        // donation request data
+        app.post('/request', verifyFBToken, async (req, res) => {
+            const data = req.body
+            const result = await donationRequestCollection.insertOne(data)
+            res.send(result)
+        })
+        app.get('/request', verifyFBToken, async (req, res) => {
+            const email = req.decoded_email
+            const size = Number(req.query.size)
+            const page = Number(req.query.page)
+            const query = {
+                requestEmail: email
+            };
+            const result = await donationRequestCollection.find(query).limit(size).skip(size * page).toArray()
+            // total count
+            const totalRequest = await donationRequestCollection.countDocuments(query)
+            res.send({ request: result, totalRequest })
+        })
 
 
 
