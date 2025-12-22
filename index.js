@@ -104,6 +104,7 @@ async function run() {
             res.send(result)
         })
 
+        // pagenation
         app.get('/request', verifyFBToken, async (req, res) => {
             const email = req.decoded_email
             const size = Number(req.query.size)
@@ -117,19 +118,48 @@ async function run() {
             res.send({ request: result, totalRequest })
         })
 
+        app.get('/request', verifyFBToken, async (req, res) => {
+    const page = parseInt(req.query.page);
+    const size = parseInt(req.query.size);
+
+    const query = { email: req.user.email };
+
+    const requests = await donationRequestCollection
+        .find(query)
+        .sort({ createdAt: -1 }) // ✅ newest first
+        .skip(page * size)
+        .limit(size)
+        .toArray();
+
+    const totalRequest = await donationRequestCollection.countDocuments(query);
+
+    res.send({ request: requests, totalRequest });
+});
         // pending request
         app.get('/pending-request', verifyFBToken, async (req, res) => {
             const query = { donation_status: 'pending' }
+
+            console.log(query);
             const result = await donationRequestCollection.find(query).toArray()
             res.send(result)
         })
+
+        // all request
+        app.get('/all-request', verifyFBToken, async (req, res) => {
+            const query = {}
+            const result = await donationRequestCollection.find(query).toArray()
+            res.send(result)
+        })
+
+
+
         app.get('/view-details/:id', verifyFBToken, async (req, res) => {
             const { id } = req.params;
             const query = { _id: new ObjectId(id) };
             const result = await donationRequestCollection.findOne(query);
             res.send(result)
         })
-        
+
         app.patch('/donation-request/:id', verifyFBToken, async (req, res) => {
             const { id } = req.params;
             const query = { _id: new ObjectId(id) };
