@@ -1,4 +1,4 @@
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const express = require('express')
 const cors = require('cors')
 require('dotenv').config();
@@ -103,6 +103,7 @@ async function run() {
             const result = await donationRequestCollection.insertOne(data)
             res.send(result)
         })
+
         app.get('/request', verifyFBToken, async (req, res) => {
             const email = req.decoded_email
             const size = Number(req.query.size)
@@ -115,6 +116,35 @@ async function run() {
             const totalRequest = await donationRequestCollection.countDocuments(query)
             res.send({ request: result, totalRequest })
         })
+
+        // pending request
+        app.get('/pending-request', verifyFBToken, async (req, res) => {
+            const query = { donation_status: 'pending' }
+            const result = await donationRequestCollection.find(query).toArray()
+            res.send(result)
+        })
+        app.get('/view-details/:id', verifyFBToken, async (req, res) => {
+            const { id } = req.params;
+            const query = { _id: new ObjectId(id) };
+            const result = await donationRequestCollection.findOne(query);
+            res.send(result)
+        })
+        
+        app.patch('/donation-request/:id', verifyFBToken, async (req, res) => {
+            const { id } = req.params;
+            const query = { _id: new ObjectId(id) };
+
+            const update = {
+                $set: {
+                    donation_status: 'inprogress',
+                }
+            };
+
+            const result = await donationRequestCollection.updateOne(query, update);
+            res.send(result)
+        })
+
+
 
         // payment===============
         app.post('/create-payment-checkout', async (req, res) => {
@@ -168,9 +198,32 @@ async function run() {
                 const result = await paymentCollection.insertOne(paymentInfo)
                 res.send(result)
             }
-
         })
 
+        // search request
+        app.get('/search-request', verifyFBToken, async (req, res) => {
+            const { district, upazila, bloodGroup } = req.query;
+            const query = {}
+
+            if (!query) {
+                return
+            }
+
+            if (bloodGroup) {
+                const fixed = bloodGroup.replace(/ /g, "+").trim()
+                query.bloodGroup = fixed
+            }
+
+            if (district) {
+                query.district = district
+            }
+            if (upazila) {
+                query.upazila = upazila
+            }
+
+            const result = await donationRequestCollection.find(query).toArray()
+            res.send(result)
+        })
 
 
         await client.db("admin").command({ ping: 1 });
